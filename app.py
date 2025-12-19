@@ -1,12 +1,60 @@
 import streamlit as st
 import chromadb
-import google.generativeai as genai
 import os
+from dotenv import load_dotenv
+import google.generativeai as genai
 
-# --- CẤU HÌNH API ---
-# Đảm bảo bạn đã điền API Key chính xác vào đây
-os.environ["GOOGLE_API_KEY"] = "AIzaSyCIrzGFl2URCKP9gC4JjNsqYfLYh_p-TzQ" 
-genai.configure(api_key=os.environ["GOOGLE_API_KEY"])
+load_dotenv(override=True) 
+
+api_key = os.getenv("GOOGLE_API_KEY")
+
+# Đoạn kiểm tra này rất quan trọng
+if api_key:
+    print(f"✅ Đã tìm thấy Key: {api_key[:5]}...{api_key[-5:]}") # Chỉ hiện đầu và cuối để bảo mật
+    genai.configure(api_key=api_key)
+else:
+    print("❌ LỖI: Không đọc được Key từ file .env!")
+
+# --- KIỂM TRA DATABASE ---
+db_path = "./chroma_db"
+db_exists = os.path.exists(db_path)
+
+if not db_exists:
+    # Hiển thị thông báo cảnh báo nổi bật
+    st.error("⚠️ Không tìm thấy cơ sở dữ liệu (Database)!")
+    st.info("""
+    **Vui lòng làm theo các bước sau để khởi tạo dữ liệu:**
+    1. Đảm bảo file `laptop_data.csv` đã có trong thư mục.
+    2. Mở Terminal/Command Prompt.
+    3. Chạy lệnh: `python create_database.py`
+    4. Sau khi chạy xong, hãy tải lại (Refresh) trang web này.
+    """)
+    st.stop() # Dừng ứng dụng tại đây, không chạy các lệnh bên dưới nữa
+else:
+    try:
+        # Nếu thư mục tồn tại, tiến hành kết nối
+        chroma_client = chromadb.PersistentClient(path=db_path)
+        # Kiểm tra xem collection có tồn tại không
+        collections = chroma_client.list_collections()
+        if not any(col.name == "laptop_store" for col in collections):
+             st.warning("⚠️ Cơ sở dữ liệu trống. Hãy chạy `python create_database.py` để nạp dữ liệu laptop.")
+             st.stop()
+             
+        collection = chroma_client.get_collection(name="laptop_store")
+    except Exception as e:
+        st.error(f"Lỗi khi kết nối Database: {e}")
+        st.stop()
+
+# --- CÁC PHẦN CODE TIẾP THEO (GIAO DIỆN CHAT) CHỈ CHẠY KHI DB ĐÃ SẴN SÀNG ---
+# ... (Phần code chat của bạn ở đây)
+
+# Lấy Key từ biến môi trường
+api_key = os.getenv("GOOGLE_API_KEY")
+
+if not api_key:
+    st.error("Không tìm thấy API Key! Vui lòng kiểm tra file .env")
+else:
+    genai.configure(api_key=api_key)
 
 # Model Gemini 2.5 Flash
 MODEL_ID = 'gemini-2.5-flash' 

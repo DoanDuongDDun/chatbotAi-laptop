@@ -1,15 +1,28 @@
+import streamlit as st
 import pandas as pd
 import chromadb
-import google.generativeai as genai
 import os
-from chromadb.utils import embedding_functions
+from dotenv import load_dotenv # Thêm dòng này
+import google.generativeai as genai
 
-# --- CẤU HÌNH API ---
-# Bạn nhớ thay KEY của bạn vào đây hoặc dùng biến môi trường
-os.environ["GOOGLE_API_KEY"] = "AIzaSyCIrzGFl2URCKP9gC4JjNsqYfLYh_p-TzQ"
-genai.configure(api_key=os.environ["GOOGLE_API_KEY"])
 
-# --- BƯỚC 1: TẠO DỮ LIỆU GIẢ LẬP (Nếu bạn đã có file csv thì bỏ qua bước này) ---
+
+load_dotenv(override=True) 
+
+api_key = os.getenv("GOOGLE_API_KEY")
+
+# Đoạn kiểm tra này rất quan trọng
+if api_key:
+    print(f"✅ Đã tìm thấy Key: {api_key[:5]}...{api_key[-5:]}") # Chỉ hiện đầu và cuối để bảo mật
+    genai.configure(api_key=api_key)
+else:
+    print("❌ LỖI: Không đọc được Key từ file .env!")
+
+# 3. Cấu hình Google AI
+genai.configure(api_key=api_key)
+
+print("✅ Đã nạp API Key thành công.")
+# --- BƯỚC 1: TẠO DỮ LIỆU GIẢ LẬP (Nếu bpython create_database.pyạn đã có file csv thì bỏ qua bước này) ---
 def create_dummy_csv():
     data = [
         {
